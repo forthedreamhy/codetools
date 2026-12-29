@@ -6,8 +6,8 @@
 
 ## 使用说明
 
-- **可执行文件**：`target/release/CodeTools.exe`（Windows 绿色单文件，无控制台黑窗）
-- **密钥预设**：同目录下自动维护 `codetools-presets.json`（与旧版格式 100% 兼容）
+- **可执行文件**：`target/release/codetools.exe`（Windows 绿色单文件，无控制台黑窗；Linux / macOS 为 `target/release/codetools`）
+- **密钥预设**：同目录下自动维护 `codetools-presets.json`（全小写文件名，与旧版格式 100% 兼容）
 
 ## 内置工具（20 项）
 

@@ -6,7 +6,7 @@ authors = ["Huay"]
 description = "CodeTools — 开发者加解密与实用桌面工具箱"
 
 [[bin]]
-name = "CodeTools"
+name = "codetools"
 path = "src/main.rs"
 
 [features]
@@ -57,7 +57,7 @@ saphyr-parser = "0.5"
 regex = "1.13"
 fancy-regex = "0.22"
 
-[target.'cfg(windows)'.build-dependencies]
+[build-dependencies]
 winresource = "0.1"
 
 [profile.release]

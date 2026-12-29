@@ -31,7 +31,7 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "CodeTools",
+        "codetools",
         options,
         Box::new(|cc| Ok(Box::new(CodeToolsApp::new(cc)))),
     )
