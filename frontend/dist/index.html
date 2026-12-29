@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeTools</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon"><img src="appicon.png" alt="CodeTools" class="brand-logo" /></div>
+        <div class="brand-text">
+          <div class="brand-title">CodeTools</div>
+          <div class="brand-sub">v1.0 · by Huay</div>
+        </div>
+      </div>
+
+      <div class="nav-search-wrap">
+        <input id="navSearch" type="text" class="nav-search" placeholder="搜索工具..." autocomplete="off" spellcheck="false" />
+      </div>
+
+      <nav class="nav-groups" id="navMenu">
+        <div class="nav-group">
+          <div class="nav-group-label">国密算法</div>
+          <button class="nav-item active" data-tab="sm2">
+            <span class="nav-badge gm">GM</span>
+            <span>SM2</span>
+          </button>
+          <button class="nav-item" data-tab="sm3">
+            <span class="nav-badge gm">GM</span>
+            <span>SM3</span>
+          </button>
+          <button class="nav-item" data-tab="sm4">
+            <span class="nav-badge gm">GM</span>
+            <span>SM4</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">国际算法</div>
+          <button class="nav-item" data-tab="aes">
+            <span class="nav-badge sym">SY</span>
+            <span>AES</span>
+          </button>
+          <button class="nav-item" data-tab="rsa">
+            <span class="nav-badge asym">AS</span>
+            <span>RSA</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">摘要与编码</div>
+          <button class="nav-item" data-tab="base64">
+            <span class="nav-badge enc">64</span>
+            <span>Base64</span>
+          </button>
+          <button class="nav-item" data-tab="md5">
+            <span class="nav-badge hash">#</span>
+            <span>MD5</span>
+          </button>
+          <button class="nav-item" data-tab="sha">
+            <span class="nav-badge hash">#</span>
+            <span>SHA</span>
+          </button>
+          <button class="nav-item" data-tab="hex">
+            <span class="nav-badge enc">0x</span>
+            <span>Hex 编码</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">常用工具</div>
+          <button class="nav-item" data-tab="timestamp">
+            <span class="nav-badge ts">TS</span>
+            <span>时间戳</span>
+          </button>
+          <button class="nav-item" data-tab="cron">
+            <span class="nav-badge cron">CR</span>
+            <span>Cron 表达式</span>
+          </button>
+          <button class="nav-item" data-tab="json">
+            <span class="nav-badge json">{}</span>
+            <span>JSON 美化</span>
+          </button>
+          <button class="nav-item" data-tab="jsondiff">
+            <span class="nav-badge diff">≠</span>
+            <span>JSON 对比</span>
+          </button>
+          <button class="nav-item" data-tab="configconv">
+            <span class="nav-badge conv">⇄</span>
+            <span>配置转换</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">开发处理</div>
+          <button class="nav-item" data-tab="regex">
+            <span class="nav-badge regex">.*</span>
+            <span>正则测试</span>
+          </button>
+          <button class="nav-item" data-tab="caseconv">
+            <span class="nav-badge case">Aa</span>
+            <span>命名转换</span>
+          </button>
+          <button class="nav-item" data-tab="mybatis">
+            <span class="nav-badge mybatis">MB</span>
+            <span>MyBatis SQL</span>
+          </button>
+          <button class="nav-item" data-tab="sqlfmt">
+            <span class="nav-badge sql">SQ</span>
+            <span>SQL 格式化</span>
+          </button>
+          <button class="nav-item" data-tab="unitconv">
+            <span class="nav-badge unit">01</span>
+            <span>进制与字节</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">工具管理</div>
+          <button class="nav-item" data-tab="presets">
+            <span class="nav-badge cfg">★</span>
+            <span>密钥预设</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="theme-toggle" id="themeToggle" type="button">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">浅色模式</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 主工作区 -->
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="pageTitle">SM2 加解密</h1>
+          <p class="page-desc" id="pageDesc">国密非对称公私钥加解密</p>
+        </div>
+        <div class="topbar-tips">
+          <span class="kbd-tip">Ctrl + Enter 执行</span>
+        </div>
+      </header>
+
+      <div class="content-scroll">
+        <!-- ========== SM2 ========== -->
+        <section class="panel active" id="panel-sm2" data-algo="SM2">
+          <div class="preset-bar">
+            <div class="preset-select-wrap">
+              <label>密钥预设</label>
+              <select class="form-select preset-picker" data-for="SM2"></select>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySelectedPreset('SM2')">填入</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="openSavePresetModal('SM2')">存为预设</button>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="genSM2Keys()">⚡ 生成密钥对</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-header">
+                <label for="sm2-pub">公钥</label>
+                <div class="field-actions">
+                  <button type="button" class="mini-btn" onclick="copyField('sm2-pub')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm2-pub')">清空</button>
+                </div>
+              </div>
+              <input id="sm2-pub" type="text" class="form-input mono" placeholder="Hex 或 PEM 公钥" />
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="sm2-priv">私钥</label>
+                <div class="field-actions">
+                  <button type="button" class="mini-btn" onclick="copyField('sm2-priv')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm2-priv')">清空</button>
+                </div>
+              </div>
+              <input id="sm2-priv" type="text" class="form-input mono" placeholder="Hex 或 PEM 私钥" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="sm2-out">编码模式</label>
+              <select id="sm2-out" class="form-select">
+                <option value="hex" selected>Hex (小写)</option>
+                <option value="bcd">BCD (大写)</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sm2-order">密文标准</label>
+              <select id="sm2-order" class="form-select">
+                <option value="C1C3C2" selected>C1C3C2 (标准)</option>
+                <option value="C1C2C3">C1C2C3 (旧版)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sm2-charset">字符编码</label>
+              <select id="sm2-charset" class="form-select">
+                <option value="UTF-8" selected>UTF-8</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="sm2-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sm2-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('sm2-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm2-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="sm2-in" class="form-textarea mono" rows="4" placeholder="输入明文或密文"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="sm2" onclick="runSM2Encrypt()">公钥加密</button>
+              <button type="button" class="btn btn-secondary" onclick="runSM2Decrypt()">私钥解密</button>
+              <button type="button" class="btn btn-ghost" onclick="swapFields('sm2-in', 'sm2-res')">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('sm2-in', 'sm2-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="sm2-res">输出</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sm2-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('sm2-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm2-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="sm2-res" class="form-textarea mono" rows="4" readonly placeholder="处理结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SM3 ========== -->
+        <section class="panel" id="panel-sm3" data-algo="SM3">
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="sm3-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sm3-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('sm3-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm3-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="sm3-in" class="form-textarea mono" rows="5" placeholder="输入文本"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="sm3" onclick="runSM3()">计算摘要</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('sm3-in', 'sm3-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="sm3-res">SM3 摘要</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sm3-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('sm3-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm3-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="sm3-res" class="form-textarea mono" rows="3" readonly placeholder="摘要结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SM4 ========== -->
+        <section class="panel" id="panel-sm4" data-algo="SM4">
+          <div class="preset-bar">
+            <div class="preset-select-wrap">
+              <label>密钥预设</label>
+              <select class="form-select preset-picker" data-for="SM4"></select>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySelectedPreset('SM4')">填入</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="openSavePresetModal('SM4')">存为预设</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-header">
+                <label for="sm4-key">密钥 Key</label>
+                <span class="counter" data-counter="sm4-key">0 字节</span>
+              </div>
+              <input id="sm4-key" type="text" class="form-input mono" placeholder="16 字节密钥" />
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="sm4-iv">偏移量 IV</label>
+                <span class="counter" data-counter="sm4-iv">0 字节</span>
+              </div>
+              <input id="sm4-iv" type="text" class="form-input mono" placeholder="16 字节 IV" />
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="field">
+              <label for="sm4-mode">加密模式</label>
+              <select id="sm4-mode" class="form-select">
+                <option value="CBC" selected>CBC</option>
+                <option value="ECB">ECB</option>
+                <option value="CFB">CFB</option>
+                <option value="OFB">OFB</option>
+                <option value="CTR">CTR</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sm4-pad">填充模式</label>
+              <select id="sm4-pad" class="form-select">
+                <option value="ZeroPadding" selected>ZeroPadding</option>
+                <option value="PKCS5Padding">PKCS5 / PKCS7</option>
+                <option value="NoPadding">NoPadding</option>
+                <option value="ISO10126Padding">ISO10126Padding</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sm4-out">密文格式</label>
+              <select id="sm4-out" class="form-select">
+                <option value="hex" selected>Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sm4-charset">字符编码</label>
+              <select id="sm4-charset" class="form-select">
+                <option value="UTF-8" selected>UTF-8</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="sm4-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sm4-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('sm4-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm4-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="sm4-in" class="form-textarea mono" rows="4" placeholder="输入明文或密文"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="sm4" onclick="runSM4Encrypt()">加密</button>
+              <button type="button" class="btn btn-secondary" onclick="runSM4Decrypt()">解密</button>
+              <button type="button" class="btn btn-ghost" onclick="swapFields('sm4-in', 'sm4-res')">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('sm4-in', 'sm4-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="sm4-res">输出</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sm4-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('sm4-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sm4-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="sm4-res" class="form-textarea mono" rows="4" readonly placeholder="处理结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== AES ========== -->
+        <section class="panel" id="panel-aes" data-algo="AES">
+          <div class="preset-bar">
+            <div class="preset-select-wrap">
+              <label>密钥预设</label>
+              <select class="form-select preset-picker" data-for="AES"></select>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySelectedPreset('AES')">填入</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="openSavePresetModal('AES')">存为预设</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-header">
+                <label for="aes-key">密钥 Key</label>
+                <span class="counter" data-counter="aes-key">0 字节</span>
+              </div>
+              <input id="aes-key" type="text" class="form-input mono" placeholder="16 / 24 / 32 字节密钥" />
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="aes-iv">偏移量 IV</label>
+                <span class="counter" data-counter="aes-iv">0 字节</span>
+              </div>
+              <input id="aes-iv" type="text" class="form-input mono" placeholder="16 字节 IV" />
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="field">
+              <label for="aes-mode">加密模式</label>
+              <select id="aes-mode" class="form-select">
+                <option value="CBC" selected>CBC</option>
+                <option value="ECB">ECB</option>
+                <option value="CFB">CFB</option>
+                <option value="OFB">OFB</option>
+                <option value="CTR">CTR</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aes-pad">填充模式</label>
+              <select id="aes-pad" class="form-select">
+                <option value="ZeroPadding" selected>ZeroPadding</option>
+                <option value="PKCS5Padding">PKCS5 / PKCS7</option>
+                <option value="NoPadding">NoPadding</option>
+                <option value="ISO10126Padding">ISO10126Padding</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aes-out">密文格式</label>
+              <select id="aes-out" class="form-select">
+                <option value="hex" selected>Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aes-charset">字符编码</label>
+              <select id="aes-charset" class="form-select">
+                <option value="UTF-8" selected>UTF-8</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="aes-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="aes-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('aes-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('aes-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="aes-in" class="form-textarea mono" rows="4" placeholder="输入明文或密文"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="aes" onclick="runAESEncrypt()">加密</button>
+              <button type="button" class="btn btn-secondary" onclick="runAESDecrypt()">解密</button>
+              <button type="button" class="btn btn-ghost" onclick="swapFields('aes-in', 'aes-res')">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('aes-in', 'aes-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="aes-res">输出</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="aes-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('aes-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('aes-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="aes-res" class="form-textarea mono" rows="4" readonly placeholder="处理结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== RSA ========== -->
+        <section class="panel" id="panel-rsa" data-algo="RSA">
+          <div class="preset-bar">
+            <div class="preset-select-wrap">
+              <label>密钥预设</label>
+              <select class="form-select preset-picker" data-for="RSA"></select>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySelectedPreset('RSA')">填入</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="openSavePresetModal('RSA')">存为预设</button>
+            </div>
+            <div class="keygen-inline">
+              <select id="rsa-bits" class="form-select compact">
+                <option value="1024">1024 bit</option>
+                <option value="2048" selected>2048 bit</option>
+                <option value="4096">4096 bit</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="genRSAKeys()">⚡ 生成密钥对</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-header">
+                <label for="rsa-pub">公钥</label>
+                <div class="field-actions">
+                  <button type="button" class="mini-btn" onclick="copyField('rsa-pub')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('rsa-pub')">清空</button>
+                </div>
+              </div>
+              <textarea id="rsa-pub" class="form-textarea mono" rows="3" placeholder="Base64 或 PEM 公钥"></textarea>
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="rsa-priv">私钥</label>
+                <div class="field-actions">
+                  <button type="button" class="mini-btn" onclick="copyField('rsa-priv')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('rsa-priv')">清空</button>
+                </div>
+              </div>
+              <textarea id="rsa-priv" class="form-textarea mono" rows="3" placeholder="Base64 或 PEM 私钥"></textarea>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="rsa-out">密文编码</label>
+              <select id="rsa-out" class="form-select">
+                <option value="hex" selected>Hex (小写)</option>
+                <option value="bcd">BCD (大写)</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rsa-charset">字符编码</label>
+              <select id="rsa-charset" class="form-select">
+                <option value="UTF-8" selected>UTF-8</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="rsa-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="rsa-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('rsa-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('rsa-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="rsa-in" class="form-textarea mono" rows="4" placeholder="输入明文或密文（超长自动分段）"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="rsa" onclick="runRSAEncrypt()">公钥加密</button>
+              <button type="button" class="btn btn-secondary" onclick="runRSADecrypt()">私钥解密</button>
+              <button type="button" class="btn btn-ghost" onclick="swapFields('rsa-in', 'rsa-res')">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('rsa-in', 'rsa-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="rsa-res">输出</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="rsa-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('rsa-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('rsa-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="rsa-res" class="form-textarea mono" rows="4" readonly placeholder="处理结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== BASE64 ========== -->
+        <section class="panel" id="panel-base64" data-algo="BASE64">
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="b64-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="b64-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('b64-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('b64-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="b64-in" class="form-textarea mono" rows="5" placeholder="输入待编解码内容"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="base64" onclick="runBase64Encode()">编码</button>
+              <button type="button" class="btn btn-secondary" onclick="runBase64Decode()">解码</button>
+              <button type="button" class="btn btn-ghost" onclick="swapFields('b64-in', 'b64-res')">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('b64-in', 'b64-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="b64-res">输出</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="b64-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('b64-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('b64-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="b64-res" class="form-textarea mono" rows="5" readonly placeholder="处理结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MD5 ========== -->
+        <section class="panel" id="panel-md5" data-algo="MD5">
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="md5-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="md5-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('md5-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('md5-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="md5-in" class="form-textarea mono" rows="5" placeholder="输入文本"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="md5" onclick="runMD5()">计算摘要</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('md5-in', 'md5-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="md5-res">MD5 摘要</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="md5-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('md5-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('md5-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="md5-res" class="form-textarea mono" rows="3" readonly placeholder="摘要结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SHA ========== -->
+        <section class="panel" id="panel-sha" data-algo="SHA">
+          <div class="grid-3">
+            <div class="field">
+              <label for="sha-type">SHA 算法</label>
+              <select id="sha-type" class="form-select">
+                <option value="SHA1">SHA-1</option>
+                <option value="SHA256" selected>SHA-256</option>
+                <option value="SHA512">SHA-512</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="sha-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sha-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('sha-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sha-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="sha-in" class="form-textarea mono" rows="5" placeholder="输入文本"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="sha" onclick="runSHA()">计算摘要</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('sha-in', 'sha-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="sha-res">SHA 摘要</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sha-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('sha-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('sha-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="sha-res" class="form-textarea mono" rows="3" readonly placeholder="摘要结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== HEX ========== -->
+        <section class="panel" id="panel-hex" data-algo="HEX">
+          <div class="grid-3">
+            <div class="field">
+              <label for="hex-charset">字符编码</label>
+              <select id="hex-charset" class="form-select">
+                <option value="UTF-8" selected>UTF-8</option>
+                <option value="ISO-8859-1">ISO-8859-1</option>
+                <option value="US-ASCII">US-ASCII</option>
+                <option value="UTF-16BE">UTF-16BE</option>
+                <option value="UTF-16LE">UTF-16LE</option>
+                <option value="UTF-16">UTF-16 (带 BOM)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="io-stack">
+            <div class="field">
+              <div class="field-header">
+                <label for="hex-in">输入</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="hex-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('hex-in')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('hex-in')">清空</button>
+                </div>
+              </div>
+              <textarea id="hex-in" class="form-textarea mono" rows="4" placeholder="输入文本或 16 进制字符串"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" data-primary="hex" onclick="runToHex()">文本 → Hex</button>
+              <button type="button" class="btn btn-secondary" onclick="runHexToStr()">Hex → 文本</button>
+              <button type="button" class="btn btn-ghost" onclick="swapFields('hex-in', 'hex-res')">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost" onclick="clearFields('hex-in', 'hex-res')">清空</button>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="hex-res">输出</label>
+                <div class="field-actions">
+                  <span class="counter" data-counter="hex-res">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('hex-res')">复制</button>
+                  <button type="button" class="mini-btn" onclick="clearField('hex-res')">清空</button>
+                </div>
+              </div>
+              <textarea id="hex-res" class="form-textarea mono" rows="4" readonly placeholder="转换结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TIMESTAMP ========== -->
+        <section class="panel" id="panel-timestamp" data-algo="TIMESTAMP">
+          <div class="ts-grid">
+            <!-- 左卡片：Unix时间戳 -> 时间 -->
+            <div class="ts-card">
+              <div class="ts-card-header">
+                <span class="ts-card-title">Unix时间戳 → 时间</span>
+                <select id="ts-to-time-tz" class="form-select ts-tz-select" title="目标时区">
+                  <option value="Local" selected>本地时区</option>
+                  <option value="UTC">UTC</option>
+                </select>
+              </div>
+              <div class="ts-card-body">
+                <div class="ts-input-row">
+                  <div class="field">
+                    <label for="ts-in">时间戳</label>
+                    <input id="ts-in" type="text" class="form-input mono" placeholder="输入时间戳" />
+                  </div>
+                  <div class="field">
+                    <label for="ts-unit">单位</label>
+                    <select id="ts-unit" class="form-select">
+                      <option value="s" selected>秒(s)</option>
+                      <option value="ms">毫秒(ms)</option>
+                      <option value="us">微秒(μs)</option>
+                      <option value="ns">纳秒(ns)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="ts-action-row">
+                  <button type="button" class="btn btn-secondary" data-primary="timestamp" onclick="runTimestampToTime()">转换</button>
+                  <button type="button" class="ts-live-chip mono" id="tsLiveChip" title="点击复制当前时间戳" onclick="copyLiveTimestamp()">
+                    当前时间戳 <span id="tsLiveValue">--</span>
+                  </button>
+                  <button type="button" class="mini-btn" onclick="fillCurrentTimestamp()" title="填入当前时间戳并转换">填入</button>
+                  <button type="button" class="mini-btn" id="tsPauseBtn" onclick="toggleLiveTimestamp()" title="暂停/继续跳动">暂停</button>
+                </div>
+
+                <div class="ts-result-box">
+                  <div class="ts-result-main">
+                    <span class="ts-result-value mono" id="ts-to-time-res">点击「转换」</span>
+                    <button type="button" class="mini-btn accent" onclick="copyTextValue('ts-to-time-res')">复制</button>
+                  </div>
+                  <div class="ts-result-sub mono" id="ts-to-time-meta">支持 s / ms / μs / ns</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右卡片：时间 -> Unix时间戳 -->
+            <div class="ts-card">
+              <div class="ts-card-header">
+                <span class="ts-card-title">时间 → Unix时间戳</span>
+                <select id="time-to-ts-tz" class="form-select ts-tz-select" title="输入时间所属时区">
+                  <option value="Local" selected>本地时区</option>
+                  <option value="UTC">UTC</option>
+                </select>
+              </div>
+              <div class="ts-card-body">
+                <div class="ts-input-row">
+                  <div class="field">
+                    <label for="time-in">时间</label>
+                    <input id="time-in" type="text" class="form-input mono" placeholder="如 2026-12-16 09:25:51" />
+                  </div>
+                  <div class="field">
+                    <label for="time-unit">单位</label>
+                    <select id="time-unit" class="form-select">
+                      <option value="s" selected>秒(s)</option>
+                      <option value="ms">毫秒(ms)</option>
+                      <option value="us">微秒(μs)</option>
+                      <option value="ns">纳秒(ns)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="ts-action-row">
+                  <button type="button" class="btn btn-secondary" onclick="runTimeToTimestamp()">转换</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="fillCurrentTimeStr()">当前时间</button>
+                </div>
+
+                <div class="ts-result-box">
+                  <div class="ts-result-main">
+                    <span class="ts-result-value mono" id="time-to-ts-res">点击「转换」</span>
+                    <button type="button" class="mini-btn accent" onclick="copyTextValue('time-to-ts-res')">复制</button>
+                  </div>
+                  <div class="ts-result-sub mono" id="time-to-ts-meta">支持常规日期与 ISO 8601 格式</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下方：常用零点 Unix 时间戳表 -->
+          <div class="ts-table-card">
+            <div class="ts-card-header">
+              <span class="ts-card-title">常用零点时间戳</span>
+              <div class="field-actions">
+                <span class="counter">点击复制</span>
+                <button type="button" class="mini-btn" onclick="loadCommonTimestamps()">刷新</button>
+              </div>
+            </div>
+            <div class="ts-table-wrap">
+              <table class="ts-table">
+                <thead>
+                  <tr>
+                    <th>名称</th>
+                    <th>格式化时间</th>
+                    <th>时间戳(s)</th>
+                    <th>时间戳(ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="commonTsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== CRON ========== -->
+        <section class="panel" id="panel-cron" data-algo="CRON">
+          <!-- 顶部：输入解析 + 快捷模板 -->
+          <div class="ts-card">
+            <div class="ts-card-body">
+              <div class="cron-input-bar">
+                <input id="cron-expr" type="text" class="form-input mono cron-expr-input" value="0 */5 * * * ?" placeholder="输入 5 / 6 / 7 位 Cron 表达式" />
+                <select id="cron-dow-mode" class="form-select cron-opt-select" title="星期数字映射规则">
+                  <option value="standard" selected>标准周 (1=周一)</option>
+                  <option value="quartz">Quartz 周 (1=周日)</option>
+                </select>
+                <select id="cron-count" class="form-select cron-count-select" title="预测执行次数">
+                  <option value="5" selected>下 5 次</option>
+                  <option value="10">下 10 次</option>
+                </select>
+                <button type="button" class="btn btn-primary" data-primary="cron" onclick="runCronParse()">解析</button>
+                <button type="button" class="btn btn-ghost" onclick="copyField('cron-expr')">复制</button>
+              </div>
+
+              <div class="cron-presets-row">
+                <span class="cron-presets-label">常用示例：</span>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 * * * * ?')">每分钟</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 */5 * * * ?')">每 5 分钟</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0/30 * * * ?')">每 30 分钟</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0 * * * ?')">每小时整点</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0 0 * * ?')">每天 0 点</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 30 9 * * ?')">每天 9:30</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0 9 ? * MON-FRI')">工作日 9 点</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0 0 ? * MON')">每周一 0 点</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0 0 1 * ?')">每月 1 号 0 点</button>
+                <button type="button" class="mini-btn" onclick="applyCronExample('0 0 0 L * ?')">月末 0 点</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中部：中文解析 + 下 N 次执行时间 -->
+          <div class="ts-grid">
+            <div class="ts-card">
+              <div class="ts-card-header">
+                <span class="ts-card-title">中文解析</span>
+                <span class="algo-pill" id="cron-format-badge">6 位 Cron</span>
+              </div>
+              <div class="ts-card-body">
+                <div class="cron-summary-box" id="cron-summary">请输入或选择 Cron 表达式</div>
+                <div class="cron-breakdown-list" id="cron-breakdown"></div>
+              </div>
+            </div>
+
+            <div class="ts-card">
+              <div class="ts-card-header">
+                <span class="ts-card-title" id="cron-next-title">接下来 5 次执行时间</span>
+                <span class="counter">点击复制</span>
+              </div>
+              <div class="ts-card-body">
+                <div class="cron-runs-list" id="cron-runs"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下部：可视化 Cron 生成器 -->
+          <div class="ts-card">
+            <div class="ts-card-header">
+              <div class="cron-gen-header-left">
+                <span class="ts-card-title">可视化生成器</span>
+                <select id="cron-gen-digits" class="form-select ts-tz-select" onchange="onCronGenDigitsChange()">
+                  <option value="6" selected>6 位 (Spring / Quartz)</option>
+                  <option value="5">5 位 (Linux)</option>
+                </select>
+              </div>
+              <div class="field-actions">
+                <button type="button" class="mini-btn" onclick="resetCronBuilder()">重置默认</button>
+              </div>
+            </div>
+            <div class="ts-card-body">
+              <div class="cron-gen-tabs" id="cronGenTabs">
+                <button type="button" class="cron-tab active" data-field="sec">秒 <code class="mono" id="cg-preview-sec">0</code></button>
+                <button type="button" class="cron-tab" data-field="min">分 <code class="mono" id="cg-preview-min">*/5</code></button>
+                <button type="button" class="cron-tab" data-field="hour">时 <code class="mono" id="cg-preview-hour">*</code></button>
+                <button type="button" class="cron-tab" data-field="dom">日 <code class="mono" id="cg-preview-dom">*</code></button>
+                <button type="button" class="cron-tab" data-field="month">月 <code class="mono" id="cg-preview-month">*</code></button>
+                <button type="button" class="cron-tab" data-field="dow">周 <code class="mono" id="cg-preview-dow">?</code></button>
+              </div>
+              <div id="cronGenEditor" class="cron-gen-editor"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== JSON ========== -->
+        <section class="panel panel-wide" id="panel-json" data-algo="JSON">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <button type="button" class="btn btn-primary btn-sm" data-primary="json" onclick="runJSONFormat()">美化</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="runJSONCompress()">压缩</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="runJSONSortKeys()">Key 排序</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="runJSONUnescape()">去转义</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="runJSONEscape()">转义</button>
+              <select id="json-indent" class="form-select compact" title="缩进风格">
+                <option value="2" selected>2 空格</option>
+                <option value="4">4 空格</option>
+                <option value="tab">Tab 缩进</option>
+              </select>
+            </div>
+            <div class="json-toolbar-right">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillJSONSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyJSONOutputToInput()">结果回填</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearJSONPanel()">清空</button>
+            </div>
+          </div>
+
+          <div id="json-error-banner" class="json-error-banner hidden"></div>
+
+          <div class="json-split">
+            <!-- 左侧输入 -->
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <span class="ts-card-title">输入 JSON</span>
+                <div class="field-actions">
+                  <span class="counter" data-counter="json-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('json-in')">复制</button>
+                </div>
+              </div>
+              <textarea id="json-in" class="json-editor mono" spellcheck="false" placeholder="粘贴 JSON 或转义字符串"></textarea>
+            </div>
+
+            <!-- 右侧输出（高亮 / 树形 / 纯文本） -->
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <div class="json-view-tabs" id="jsonViewTabs">
+                  <button type="button" class="json-vtab active" data-view="highlight">高亮视图</button>
+                  <button type="button" class="json-vtab" data-view="tree">树形折叠</button>
+                  <button type="button" class="json-vtab" data-view="raw">纯文本</button>
+                </div>
+                <div class="field-actions">
+                  <span class="counter" id="json-out-stat">0 行 / 0 字节</span>
+                  <button type="button" class="mini-btn hidden" id="jsonTreeExpandBtn" onclick="toggleAllJSONTree(true)">展开</button>
+                  <button type="button" class="mini-btn hidden" id="jsonTreeCollapseBtn" onclick="toggleAllJSONTree(false)">折叠</button>
+                  <button type="button" class="mini-btn accent" onclick="copyJSONOutput()">复制</button>
+                </div>
+              </div>
+
+              <div class="json-output-body">
+                <div id="json-view-highlight" class="json-code-view mono">
+                  <div class="json-placeholder">点击「美化」或按 Ctrl + Enter</div>
+                </div>
+                <div id="json-view-tree" class="json-tree-view mono hidden"></div>
+                <textarea id="json-view-raw" class="json-editor mono hidden" readonly spellcheck="false" placeholder="处理结果"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== CONFIG CONVERTER (JSON / YAML / Properties) ========== -->
+        <section class="panel panel-wide" id="panel-configconv" data-algo="CONFIGCONV">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <label class="conv-inline-label" for="conv-from">源</label>
+              <select id="conv-from" class="form-select compact">
+                <option value="auto" selected>自动识别</option>
+                <option value="json">JSON</option>
+                <option value="yaml">YAML</option>
+                <option value="properties">Properties</option>
+              </select>
+
+              <button type="button" class="btn btn-ghost btn-sm" onclick="swapConfigConv()" title="互换输入输出与格式">⇄ 互换</button>
+
+              <span class="conv-inline-label">目标</span>
+              <div class="json-view-tabs" id="convTargetTabs">
+                <button type="button" class="json-vtab" data-target="json">JSON</button>
+                <button type="button" class="json-vtab active" data-target="yaml">YAML</button>
+                <button type="button" class="json-vtab" data-target="properties">Properties</button>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-sm" data-primary="configconv" onclick="runConfigConvert()">转换</button>
+            </div>
+
+            <div class="json-toolbar-right">
+              <select id="conv-indent" class="form-select compact" title="缩进空格数">
+                <option value="2" selected>2 空格</option>
+                <option value="4">4 空格</option>
+              </select>
+              <label class="conv-checkbox" title="Properties 解析时自动识别数字与布尔值">
+                <input type="checkbox" id="conv-infer-types" checked />
+                <span>推断类型</span>
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearConfigConv()">清空</button>
+            </div>
+          </div>
+
+          <div id="conv-error-banner" class="json-error-banner hidden"></div>
+
+          <div class="json-split">
+            <!-- 左侧源配置 -->
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <div class="field-actions">
+                  <span class="ts-card-title">输入配置</span>
+                  <span class="algo-pill hidden" id="conv-detected-badge"></span>
+                </div>
+                <div class="field-actions">
+                  <button type="button" class="mini-btn" onclick="fillConvSample('properties')">Prop</button>
+                  <button type="button" class="mini-btn" onclick="fillConvSample('yaml')">YML</button>
+                  <button type="button" class="mini-btn" onclick="fillConvSample('json')">JSON</button>
+                  <span class="counter" data-counter="conv-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('conv-in')">复制</button>
+                </div>
+              </div>
+              <textarea id="conv-in" class="json-editor mono" spellcheck="false" placeholder="输入 JSON / YAML / Properties"></textarea>
+            </div>
+
+            <!-- 右侧目标配置 -->
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <div class="field-actions">
+                  <span class="ts-card-title" id="conv-out-title">输出 (YAML)</span>
+                </div>
+                <div class="field-actions">
+                  <span class="counter" id="conv-out-stat">0 行 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyField('conv-out')">复制</button>
+                </div>
+              </div>
+              <textarea id="conv-out" class="json-editor mono" readonly spellcheck="false" placeholder="转换结果"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== JSON DIFF ========== -->
+        <section class="panel panel-wide" id="panel-jsondiff" data-algo="JSONDIFF">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <button type="button" class="btn btn-primary btn-sm" data-primary="jsondiff" onclick="runJSONDiff()">开始对比</button>
+              <label class="conv-checkbox" title="按对象 Key 字典序递归排序后再对比">
+                <input type="checkbox" id="jdiff-sort-keys" checked />
+                <span>忽略 Key 顺序</span>
+              </label>
+              <label class="conv-checkbox" title="忽略数组元素排列顺序进行语义对比">
+                <input type="checkbox" id="jdiff-ignore-arr" />
+                <span>忽略数组顺序</span>
+              </label>
+              <label class="conv-checkbox" title="并排视图中仅显示存在差异的行">
+                <input type="checkbox" id="jdiff-only-diff" />
+                <span>仅看差异行</span>
+              </label>
+              <select id="jdiff-indent" class="form-select compact" title="格式化缩进">
+                <option value="2" selected>2 空格</option>
+                <option value="4">4 空格</option>
+              </select>
+            </div>
+            <div class="json-toolbar-right">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="swapJSONDiffInputs()">⇄ 互换</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillJSONDiffSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearJSONDiff()">清空</button>
+            </div>
+          </div>
+
+          <div id="jdiff-error-banner" class="json-error-banner hidden"></div>
+
+          <div class="jdiff-inputs">
+            <div class="json-pane jdiff-input-pane">
+              <div class="json-pane-header">
+                <span class="ts-card-title">原始 JSON</span>
+                <div class="field-actions">
+                  <span class="counter" data-counter="jdiff-left">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="formatJSONDiffSide('left')">美化</button>
+                  <button type="button" class="mini-btn" onclick="copyField('jdiff-left')">复制</button>
+                </div>
+              </div>
+              <textarea id="jdiff-left" class="json-editor mono" spellcheck="false" placeholder="输入原始 JSON"></textarea>
+            </div>
+
+            <div class="json-pane jdiff-input-pane">
+              <div class="json-pane-header">
+                <span class="ts-card-title">目标 JSON</span>
+                <div class="field-actions">
+                  <span class="counter" data-counter="jdiff-right">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="formatJSONDiffSide('right')">美化</button>
+                  <button type="button" class="mini-btn" onclick="copyField('jdiff-right')">复制</button>
+                </div>
+              </div>
+              <textarea id="jdiff-right" class="json-editor mono" spellcheck="false" placeholder="输入目标 JSON"></textarea>
+            </div>
+          </div>
+
+          <div class="json-pane jdiff-result-pane">
+            <div class="json-pane-header">
+              <div class="field-actions">
+                <div class="json-view-tabs" id="jdiffViewTabs">
+                  <button type="button" class="json-vtab active" data-view="side">并排对比</button>
+                  <button type="button" class="json-vtab" data-view="changes">差异路径 (<span id="jdiff-change-count">0</span>)</button>
+                </div>
+                <div class="jdiff-stat-badges" id="jdiff-stats">
+                  <span class="diff-pill neutral">等待对比</span>
+                </div>
+              </div>
+              <div class="field-actions">
+                <button type="button" class="mini-btn accent" onclick="copyJSONDiffReport()">复制摘要</button>
+              </div>
+            </div>
+            <div class="jdiff-result-body">
+              <div id="jdiff-view-side" class="jdiff-side-view mono">
+                <div class="json-placeholder">输入两段 JSON 后点击「开始对比」</div>
+              </div>
+              <div id="jdiff-view-changes" class="jdiff-changes-view hidden"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== REGEX TESTER ========== -->
+        <section class="panel panel-wide" id="panel-regex" data-algo="REGEX">
+          <div class="json-toolbar">
+            <div class="regex-bar">
+              <span class="regex-slash mono">/</span>
+              <input id="regex-pattern" class="form-input mono regex-pattern-input" type="text" spellcheck="false" placeholder="输入正则表达式" />
+              <span class="regex-slash mono">/</span>
+              <div class="regex-flags" id="regexFlags">
+                <label class="flag-chip"><input type="checkbox" value="g" checked /><span>g</span></label>
+                <label class="flag-chip"><input type="checkbox" value="i" /><span>i</span></label>
+                <label class="flag-chip"><input type="checkbox" value="m" checked /><span>m</span></label>
+                <label class="flag-chip"><input type="checkbox" value="s" /><span>s</span></label>
+              </div>
+              <select id="regex-engine" class="form-select compact" title="正则引擎">
+                <option value="js" selected>JS (支持前后瞻)</option>
+                <option value="go">Go (RE2)</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" data-primary="regex" onclick="runRegexTest()">测试</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillRegexSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearRegexTool()">清空</button>
+            </div>
+          </div>
+
+          <div class="regex-presets-bar">
+            <span class="conv-inline-label">常用模板：</span>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('email')">邮箱</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('phone')">手机号</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('ipv4')">IPv4</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('url')">URL</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('date')">日期时间</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('chinese')">中文字符</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('idcard')">身份证号</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('uuid')">UUID</button>
+            <button type="button" class="mini-btn" onclick="applyRegexPreset('kv')">Key=Value 提取</button>
+          </div>
+
+          <div id="regex-error-banner" class="json-error-banner hidden"></div>
+
+          <div class="json-split">
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <span class="ts-card-title">测试文本</span>
+                <div class="field-actions">
+                  <span class="counter" data-counter="regex-text">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('regex-text')">复制</button>
+                </div>
+              </div>
+              <textarea id="regex-text" class="json-editor mono regex-textarea" spellcheck="false" placeholder="输入测试文本"></textarea>
+              <div class="regex-highlight-header">
+                <span class="ts-card-title">高亮预览</span>
+                <span class="algo-pill" id="regex-match-badge">0 处匹配</span>
+              </div>
+              <div id="regex-highlight-view" class="regex-highlight-box mono">
+                <span class="json-placeholder">暂无高亮结果</span>
+              </div>
+            </div>
+
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <div class="json-view-tabs" id="regexRightTabs">
+                  <button type="button" class="json-vtab active" data-view="matches">匹配与捕获组</button>
+                  <button type="button" class="json-vtab" data-view="replace">替换测试</button>
+                </div>
+                <div class="field-actions">
+                  <button type="button" class="mini-btn accent" onclick="copyRegexResult()">复制</button>
+                </div>
+              </div>
+
+              <div id="regex-view-matches" class="regex-matches-body">
+                <div class="json-placeholder">暂无匹配结果</div>
+              </div>
+
+              <div id="regex-view-replace" class="regex-replace-body hidden">
+                <div class="regex-replace-input-row">
+                  <label class="conv-inline-label" for="regex-replace-tpl">替换为</label>
+                  <input id="regex-replace-tpl" class="form-input mono" type="text" spellcheck="false" placeholder="替换模板，如 $1、$&、$<name>" />
+                </div>
+                <textarea id="regex-replace-out" class="json-editor mono" readonly spellcheck="false" placeholder="替换结果"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== CASE CONVERTER ========== -->
+        <section class="panel panel-wide" id="panel-caseconv" data-algo="CASECONV">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <button type="button" class="btn btn-primary btn-sm" data-primary="caseconv" onclick="runCaseConvert()">转换</button>
+            </div>
+            <div class="json-toolbar-right">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillCaseSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearCaseConv()">清空</button>
+            </div>
+          </div>
+
+          <div id="case-error-banner" class="json-error-banner hidden"></div>
+
+          <div class="json-pane case-input-pane">
+            <div class="json-pane-header">
+              <span class="ts-card-title">输入文本</span>
+              <div class="field-actions">
+                <span class="counter" data-counter="case-in">0 字符 / 0 字节</span>
+                <button type="button" class="mini-btn" onclick="copyField('case-in')">复制</button>
+              </div>
+            </div>
+            <textarea id="case-in" class="json-editor mono case-input-editor" spellcheck="false" placeholder="每行输入一个变量名，如 user_order_id"></textarea>
+          </div>
+
+          <div id="case-results-grid" class="case-grid">
+            <div class="json-placeholder">输入内容后实时转换</div>
+          </div>
+        </section>
+
+        <!-- ========== MYBATIS LOG SQL RESTORE ========== -->
+        <section class="panel panel-wide" id="panel-mybatis" data-algo="MYBATIS">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <button type="button" class="btn btn-primary btn-sm" data-primary="mybatis" onclick="runMyBatisRestore()">还原 SQL</button>
+              <label class="conv-checkbox" title="还原后自动美化 SQL">
+                <input type="checkbox" id="mb-format" checked />
+                <span>自动美化</span>
+              </label>
+              <select id="mb-kw-case" class="form-select compact" title="SQL 关键字大小写">
+                <option value="upper" selected>关键字大写</option>
+                <option value="lower">关键字小写</option>
+                <option value="preserve">保持原样</option>
+              </select>
+              <select id="mb-indent" class="form-select compact" title="缩进风格">
+                <option value="2" selected>2 空格</option>
+                <option value="4">4 空格</option>
+              </select>
+            </div>
+            <div class="json-toolbar-right">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="sendMyBatisToSQLFmt()">去 SQL 格式化</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillMyBatisSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearMyBatis()">清空</button>
+            </div>
+          </div>
+
+          <div id="mb-error-banner" class="json-error-banner hidden"></div>
+          <div id="mb-warn-banner" class="sql-warn-banner hidden"></div>
+
+          <div class="json-split">
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <span class="ts-card-title">MyBatis 日志</span>
+                <div class="field-actions">
+                  <span class="counter" data-counter="mb-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('mb-in')">复制</button>
+                </div>
+              </div>
+              <textarea id="mb-in" class="json-editor mono" spellcheck="false" placeholder="粘贴含 Preparing / Parameters 的日志"></textarea>
+            </div>
+
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <div class="field-actions">
+                  <div class="json-view-tabs" id="mbViewTabs">
+                    <button type="button" class="json-vtab active" data-view="highlight">高亮 SQL</button>
+                    <button type="button" class="json-vtab" data-view="raw">纯文本</button>
+                  </div>
+                  <span class="algo-pill hidden" id="mb-count-badge"></span>
+                </div>
+                <div class="field-actions">
+                  <span class="counter" id="mb-out-stat">0 行 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copyMyBatisOutput()">复制</button>
+                </div>
+              </div>
+              <div class="json-output-body">
+                <div id="mb-view-highlight" class="json-code-view mono">
+                  <div class="json-placeholder">点击「还原 SQL」或按 Ctrl + Enter</div>
+                </div>
+                <textarea id="mb-view-raw" class="json-editor mono hidden" readonly spellcheck="false" placeholder="还原结果"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SQL FORMATTER & COMPRESSOR ========== -->
+        <section class="panel panel-wide" id="panel-sqlfmt" data-algo="SQLFMT">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <button type="button" class="btn btn-primary btn-sm" data-primary="sqlfmt" onclick="runSQLFormat()">美化</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="runSQLCompress()">压缩</button>
+              <select id="sql-kw-case" class="form-select compact" title="关键字大小写">
+                <option value="upper" selected>关键字大写</option>
+                <option value="lower">关键字小写</option>
+                <option value="preserve">保持原样</option>
+              </select>
+              <select id="sql-indent" class="form-select compact" title="缩进风格">
+                <option value="2" selected>2 空格</option>
+                <option value="4">4 空格</option>
+                <option value="tab">Tab 缩进</option>
+              </select>
+              <label class="conv-checkbox" title="压缩为单行时移除注释">
+                <input type="checkbox" id="sql-remove-comments" checked />
+                <span>去注释</span>
+              </label>
+            </div>
+            <div class="json-toolbar-right">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillSQLSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySQLOutputToInput()">结果回填</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearSQLPanel()">清空</button>
+            </div>
+          </div>
+
+          <div id="sql-error-banner" class="json-error-banner hidden"></div>
+
+          <div class="json-split">
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <span class="ts-card-title">输入 SQL</span>
+                <div class="field-actions">
+                  <span class="counter" data-counter="sql-in">0 字符 / 0 字节</span>
+                  <button type="button" class="mini-btn" onclick="copyField('sql-in')">复制</button>
+                </div>
+              </div>
+              <textarea id="sql-in" class="json-editor mono" spellcheck="false" placeholder="输入 SQL 语句"></textarea>
+            </div>
+
+            <div class="json-pane">
+              <div class="json-pane-header">
+                <div class="json-view-tabs" id="sqlViewTabs">
+                  <button type="button" class="json-vtab active" data-view="highlight">高亮视图</button>
+                  <button type="button" class="json-vtab" data-view="raw">纯文本</button>
+                </div>
+                <div class="field-actions">
+                  <span class="counter" id="sql-out-stat">0 行 / 0 字节</span>
+                  <button type="button" class="mini-btn accent" onclick="copySQLOutput()">复制</button>
+                </div>
+              </div>
+              <div class="json-output-body">
+                <div id="sql-view-highlight" class="json-code-view mono">
+                  <div class="json-placeholder">点击「美化」或「压缩」查看结果</div>
+                </div>
+                <textarea id="sql-view-raw" class="json-editor mono hidden" readonly spellcheck="false" placeholder="处理结果"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== RADIX & BYTE UNIT CONVERTER ========== -->
+        <section class="panel panel-wide" id="panel-unitconv" data-algo="UNITCONV">
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <div class="json-view-tabs" id="unitModeTabs">
+                <button type="button" class="json-vtab active" data-mode="radix">进制换算</button>
+                <button type="button" class="json-vtab" data-mode="bytes">字节换算</button>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" data-primary="unitconv" onclick="runUnitConvPrimary()">换算</button>
+            </div>
+            <div class="json-toolbar-right">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillUnitSample()">示例</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearUnitConv()">清空</button>
+            </div>
+          </div>
+
+          <div id="unit-error-banner" class="json-error-banner hidden"></div>
+
+          <!-- 模式 1：进制换算 -->
+          <div id="unit-mode-radix" class="unit-section">
+            <div class="ts-card">
+              <div class="ts-card-body">
+                <div class="unit-input-row">
+                  <div class="field unit-field-grow">
+                    <label for="radix-in">输入数值</label>
+                    <input id="radix-in" class="form-input mono" type="text" spellcheck="false" placeholder="如 1868482910384729184 或 0xFF00AA" />
+                  </div>
+                  <div class="field unit-select-box">
+                    <label for="radix-base">输入进制</label>
+                    <select id="radix-base" class="form-select">
+                      <option value="10" selected>十进制 (10)</option>
+                      <option value="16">十六进制 (16)</option>
+                      <option value="2">二进制 (2)</option>
+                      <option value="8">八进制 (8)</option>
+                      <option value="32">32 进制</option>
+                      <option value="36">36 进制</option>
+                      <option value="62">62 进制</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="unit-meta-bar hidden" id="radix-meta-bar">
+                  <span class="algo-pill" id="radix-bit-pill">0 bit</span>
+                  <span class="algo-pill" id="radix-byte-pill">0 Byte</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="radix-result-table" class="unit-result-list">
+              <div class="json-placeholder">输入整数后实时换算</div>
+            </div>
+          </div>
+
+          <!-- 模式 2：字节单位换算 -->
+          <div id="unit-mode-bytes" class="unit-section hidden">
+            <div class="ts-card">
+              <div class="ts-card-body">
+                <div class="unit-input-row">
+                  <div class="field unit-field-grow">
+                    <label for="byte-in">输入数值</label>
+                    <input id="byte-in" class="form-input mono" type="text" spellcheck="false" placeholder="如 1024 或 1.5" />
+                  </div>
+                  <div class="field unit-select-box">
+                    <label for="byte-unit">输入单位</label>
+                    <select id="byte-unit" class="form-select">
+                      <optgroup label="IEC 二进制 (1024)">
+                        <option value="B">Byte (B)</option>
+                        <option value="KiB">KiB</option>
+                        <option value="MiB" selected>MiB</option>
+                        <option value="GiB">GiB</option>
+                        <option value="TiB">TiB</option>
+                        <option value="PiB">PiB</option>
+                      </optgroup>
+                      <optgroup label="SI 十进制 (1000)">
+                        <option value="KB">KB</option>
+                        <option value="MB">MB</option>
+                        <option value="GB">GB</option>
+                        <option value="TB">TB</option>
+                        <option value="PB">PB</option>
+                      </optgroup>
+                      <optgroup label="比特 / 带宽">
+                        <option value="bit">bit</option>
+                        <option value="Kbit">Kbit</option>
+                        <option value="Mbit">Mbit</option>
+                        <option value="Gbit">Gbit</option>
+                        <option value="Tbit">Tbit</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+                <div class="unit-summary-cards hidden" id="byte-summary-cards">
+                  <div class="unit-sum-card">
+                    <span class="unit-sum-label">IEC 二进制 (1024)</span>
+                    <span class="unit-sum-val mono" id="byte-human-iec">-</span>
+                  </div>
+                  <div class="unit-sum-card">
+                    <span class="unit-sum-label">SI 十进制 (1000)</span>
+                    <span class="unit-sum-val mono" id="byte-human-si">-</span>
+                  </div>
+                  <div class="unit-sum-card">
+                    <span class="unit-sum-label">总字节数</span>
+                    <span class="unit-sum-val mono" id="byte-total-bytes">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="byte-result-groups" class="byte-groups-grid">
+              <div class="json-placeholder">输入数值后实时换算</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== PRESETS ========== -->
+        <section class="panel" id="panel-presets" data-algo="PRESETS">
+          <div class="preset-manager-header">
+            <div class="preset-path-box">
+              <span class="path-label">本地存储路径：</span>
+              <code id="presetFilePath" class="mono">codetools-presets.json</code>
+              <button type="button" class="mini-btn" onclick="copyPresetPath()">复制路径</button>
+            </div>
+            <div class="preset-manager-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openNewPresetModal()">+ 新增预设</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openImportModal()">导入 JSON</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="exportPresets()">导出 JSON</button>
+            </div>
+          </div>
+
+          <div id="presetList" class="preset-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 新增/编辑预设模态框 -->
+  <div class="modal-backdrop hidden" id="presetModal" onclick="if(event.target===this) closePresetModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="presetModalTitle">保存密钥预设</h2>
+        <button type="button" class="modal-close" onclick="closePresetModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pm-id" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="pm-name">预设名称 *</label>
+            <input id="pm-name" type="text" class="form-input" placeholder="如：测试环境 SM4" />
+          </div>
+          <div class="field">
+            <label for="pm-algo">所属算法 *</label>
+            <select id="pm-algo" class="form-select" onchange="togglePresetModalFields()">
+              <option value="SM2">SM2</option>
+              <option value="SM4">SM4</option>
+              <option value="AES">AES</option>
+              <option value="RSA">RSA</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pm-asym-fields">
+          <div class="field">
+            <label for="pm-pub">公钥</label>
+            <textarea id="pm-pub" class="form-textarea mono" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label for="pm-priv">私钥</label>
+            <textarea id="pm-priv" class="form-textarea mono" rows="2"></textarea>
+          </div>
+          <div class="grid-2" id="pm-sm2-extra">
+            <div class="field">
+              <label for="pm-ciphermode">SM2 标准</label>
+              <select id="pm-ciphermode" class="form-select">
+                <option value="C1C3C2">C1C3C2</option>
+                <option value="C1C2C3">C1C2C3</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pm-outtype-asym">输出格式</label>
+              <select id="pm-outtype-asym" class="form-select">
+                <option value="hex">Hex</option>
+                <option value="bcd">BCD</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="pm-sym-fields" class="hidden">
+          <div class="grid-2">
+            <div class="field">
+              <label for="pm-key">密钥 Key</label>
+              <input id="pm-key" type="text" class="form-input mono" />
+            </div>
+            <div class="field">
+              <label for="pm-iv">偏移量 IV</label>
+              <input id="pm-iv" type="text" class="form-input mono" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="pm-mode">模式</label>
+              <select id="pm-mode" class="form-select">
+                <option value="CBC">CBC</option>
+                <option value="ECB">ECB</option>
+                <option value="CFB">CFB</option>
+                <option value="OFB">OFB</option>
+                <option value="CTR">CTR</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pm-padding">填充</label>
+              <select id="pm-padding" class="form-select">
+                <option value="ZeroPadding">ZeroPadding</option>
+                <option value="PKCS5Padding">PKCS5 / PKCS7</option>
+                <option value="NoPadding">NoPadding</option>
+                <option value="ISO10126Padding">ISO10126Padding</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pm-outtype-sym">输出格式</label>
+              <select id="pm-outtype-sym" class="form-select">
+                <option value="hex">Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pm-remark">备注</label>
+          <input id="pm-remark" type="text" class="form-input" placeholder="可选" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closePresetModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="submitPresetModal()">保存到本地</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入 JSON 模态框 -->
+  <div class="modal-backdrop hidden" id="importModal" onclick="if(event.target===this) closeImportModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>导入本地密钥预设 JSON</h2>
+        <button type="button" class="modal-close" onclick="closeImportModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="import-json">预设 JSON（按 id 合并）</label>
+          <textarea id="import-json" class="form-textarea mono" rows="9" placeholder='[
+  {
+    "name": "测试 SM4",
+    "algo": "SM4",
+    "key": "16字节密钥",
+    "iv": "16字节IV",
+    "mode": "CBC",
+    "padding": "ZeroPadding",
+    "outputType": "hex"
+  }
+]'></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeImportModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="submitImportJSON()">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
