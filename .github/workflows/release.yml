@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and upload assets for (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target_label: windows-x86_64
+          - os: ubuntu-latest
+            target_label: linux-x86_64
+          - os: macos-latest
+            target_label: macos-aarch64
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Stage Windows binary
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/codetools.exe dist/codetools.exe
+
+      - name: Stage Unix archive
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          tar -czf "dist/codetools-${RELEASE_TAG}-${{ matrix.target_label }}.tar.gz" -C target/release codetools
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target_label }}
+          path: dist/*
+
+  publish:
+    name: Upload Release Assets
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: dist
+        run: |
+          sha256sum codetools.exe codetools-*-linux-x86_64.tar.gz codetools-*-macos-aarch64.tar.gz > checksums.txt
+          cat checksums.txt
+
+      - name: Upload assets to GitHub Release
+        working-directory: dist
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            codetools.exe \
+            codetools-*-linux-x86_64.tar.gz \
+            codetools-*-macos-aarch64.tar.gz \
+            checksums.txt \
+            --repo "${{ github.repository }}" \
+            --clobber
