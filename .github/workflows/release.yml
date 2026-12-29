@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-core:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -25,8 +25,6 @@ jobs:
             target_label: windows-x86_64
           - os: ubuntu-latest
             target_label: linux-x86_64
-          - os: macos-latest
-            target_label: macos-aarch64
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
@@ -54,8 +52,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target/release/codetools.exe dist/codetools.exe
 
-      - name: Stage Unix archive
-        if: runner.os != 'Windows'
+      - name: Stage Linux archive
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           mkdir -p dist
@@ -67,9 +65,9 @@ jobs:
           name: dist-${{ matrix.target_label }}
           path: dist/*
 
-  publish:
-    name: Upload Release Assets
-    needs: build
+  publish-core:
+    name: Upload Windows & Linux Assets
+    needs: build-core
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -77,7 +75,7 @@ jobs:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Download all artifacts
+      - name: Download Windows & Linux artifacts
         uses: actions/download-artifact@v4
         with:
           path: dist
@@ -86,7 +84,12 @@ jobs:
       - name: Generate SHA256 checksums
         working-directory: dist
         run: |
-          sha256sum codetools.exe codetools-*-linux-x86_64.tar.gz codetools-*-macos-aarch64.tar.gz > checksums.txt
+          sha256sum codetools.exe codetools-*-linux-x86_64.tar.gz > checksums.core
+          gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -p checksums.txt -D . || true
+          if [ -f checksums.txt ]; then
+            grep "macos-" checksums.txt >> checksums.core || true
+          fi
+          mv checksums.core checksums.txt
           cat checksums.txt
 
       - name: Upload assets to GitHub Release
@@ -95,7 +98,44 @@ jobs:
           gh release upload "$RELEASE_TAG" \
             codetools.exe \
             codetools-*-linux-x86_64.tar.gz \
-            codetools-*-macos-aarch64.tar.gz \
             checksums.txt \
+            --repo "${{ github.repository }}" \
+            --clobber
+
+  build-macos:
+    name: Build & Upload (macos-latest)
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package and upload macOS archive
+        run: |
+          mkdir -p dist
+          ARCHIVE="codetools-${RELEASE_TAG}-macos-aarch64.tar.gz"
+          tar -czf "dist/${ARCHIVE}" -C target/release codetools
+          gh release upload "$RELEASE_TAG" "dist/${ARCHIVE}" \
+            --repo "${{ github.repository }}" \
+            --clobber
+          MAC_SHA=$(shasum -a 256 "dist/${ARCHIVE}" | awk '{print $1}')
+          gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -p checksums.txt -D dist || true
+          touch dist/checksums.txt
+          grep -v " ${ARCHIVE}$" dist/checksums.txt > dist/checksums.new || true
+          echo "${MAC_SHA}  ${ARCHIVE}" >> dist/checksums.new
+          mv dist/checksums.new dist/checksums.txt
+          gh release upload "$RELEASE_TAG" dist/checksums.txt \
             --repo "${{ github.repository }}" \
             --clobber
