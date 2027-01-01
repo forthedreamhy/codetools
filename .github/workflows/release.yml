@@ -13,6 +13,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
 jobs:
   build-core:
     name: Build (${{ matrix.os }})
@@ -25,8 +28,6 @@ jobs:
             target_label: windows-x86_64
           - os: ubuntu-latest
             target_label: linux-x86_64
-    env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v4
@@ -65,51 +66,9 @@ jobs:
           name: dist-${{ matrix.target_label }}
           path: dist/*
 
-  publish-core:
-    name: Upload Windows & Linux Assets
-    needs: build-core
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - name: Download Windows & Linux artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Generate SHA256 checksums
-        working-directory: dist
-        run: |
-          sha256sum codetools.exe codetools-*-linux-x86_64.tar.gz > checksums.core
-          gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -p checksums.txt -D . || true
-          if [ -f checksums.txt ]; then
-            grep "macos-" checksums.txt >> checksums.core || true
-          fi
-          mv checksums.core checksums.txt
-          cat checksums.txt
-
-      - name: Upload assets to GitHub Release
-        working-directory: dist
-        run: |
-          gh release upload "$RELEASE_TAG" \
-            codetools.exe \
-            codetools-*-linux-x86_64.tar.gz \
-            checksums.txt \
-            --repo "${{ github.repository }}" \
-            --clobber
-
   build-macos:
-    name: Build & Upload (macos-latest)
+    name: Build (macos-latest)
     runs-on: macos-latest
-    permissions:
-      contents: write
-    env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v4
@@ -122,20 +81,108 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
 
-      - name: Package and upload macOS archive
+      - name: Package macOS archive
         run: |
           mkdir -p dist
           ARCHIVE="codetools-${RELEASE_TAG}-macos-aarch64.tar.gz"
           tar -czf "dist/${ARCHIVE}" -C target/release codetools
-          gh release upload "$RELEASE_TAG" "dist/${ARCHIVE}" \
-            --repo "${{ github.repository }}" \
-            --clobber
-          MAC_SHA=$(shasum -a 256 "dist/${ARCHIVE}" | awk '{print $1}')
-          gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -p checksums.txt -D dist || true
-          touch dist/checksums.txt
-          grep -v " ${ARCHIVE}$" dist/checksums.txt > dist/checksums.new || true
-          echo "${MAC_SHA}  ${ARCHIVE}" >> dist/checksums.new
-          mv dist/checksums.new dist/checksums.txt
-          gh release upload "$RELEASE_TAG" dist/checksums.txt \
-            --repo "${{ github.repository }}" \
-            --clobber
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-aarch64
+          path: dist/*
+
+  publish-core:
+    name: Upload Windows & Linux Assets
+    needs: build-core
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Lock the entire read/merge/upload sequence across both jobs and runs.
+    # Do not include run_id or job name: both triggers target the same release.
+    concurrency: &release-lock
+      group: release-assets-${{ github.event.release.tag_name || inputs.tag }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Download Windows & Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*-x86_64
+          path: dist
+          merge-multiple: true
+
+      - &publish-assets
+        name: Upload assets and update SHA256 checksums
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          core = ["codetools.exe", f"codetools-{tag}-linux-x86_64.tar.gz"]
+          mac = [f"codetools-{tag}-macos-aarch64.tar.gz"]
+          files = {"publish-core": core, "publish-macos": mac}[os.environ["GITHUB_JOB"]]
+          manifest = Path("checksums.txt")
+
+          def release(command, *args):
+              return subprocess.check_output(
+                  ["gh", "release", command, tag, "--repo", repo, *args], text=True
+              )
+
+          def digest(name):
+              with open(name, "rb") as stream:
+                  return hashlib.file_digest(stream, "sha256").hexdigest()
+
+          # Only a successful listing can establish that this is the first upload.
+          listing = json.loads(release("view", "--json", "assets"))
+          remote = {asset["name"] for asset in listing["assets"]}
+          hashes = {}
+          if manifest.name in remote:
+              release("download", "-p", manifest.name)
+              for line in manifest.read_text().splitlines():
+                  if not line.strip():
+                      continue
+                  match = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](.+)", line)
+                  if not match:
+                      raise ValueError("Malformed checksums.txt; refusing to overwrite it")
+                  hashes[match[2]] = match[1]
+
+          # Recover a missing peer entry after an interrupted or older release.
+          for name in core + mac:
+              if name in files:
+                  hashes[name] = digest(name)
+              elif name in remote and name not in hashes:
+                  release("download", "-p", name)
+                  hashes[name] = digest(name)
+
+          contents = "".join(f"{hashes[name]}  {name}\n" for name in sorted(hashes))
+          manifest.write_text(contents)
+          release("upload", *files, "--clobber")
+          release("upload", manifest.name, "--clobber")
+          print(contents, end="")
+
+  publish-macos:
+    name: Upload macOS Assets
+    needs: build-macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: *release-lock
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-macos-aarch64
+          path: dist
+
+      - *publish-assets
