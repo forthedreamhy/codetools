@@ -393,49 +393,70 @@ impl CodeToolsApp {
     fn render_sidebar(&mut self, ui: &mut Ui, p: &Palette) {
         let ctx = ui.ctx().clone();
         // 品牌头
-        ui.horizontal(|ui| {
-            ui.set_min_height(34.0);
-            if let Some(tex) = &self.brand_texture {
-                ui.add(
-                    Image::new(tex)
-                        .fit_to_exact_size(Vec2::splat(34.0))
-                        .corner_radius(CornerRadius::same(8)),
-                );
-            }
-            ui.vertical(|ui| {
-                ui.label(RichText::new("CodeTools").strong().size(15.5));
-                ui.label(
-                    RichText::new(app_version_label())
-                        .size(11.0)
-                        .color(p.text_dim),
-                );
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (rect, resp) =
-                    ui.allocate_exact_size(Vec2::splat(28.0), egui::Sense::click());
-                let hovered = resp.hovered();
-                if hovered {
-                    ui.painter().rect(
-                        rect,
-                        CornerRadius::same(6),
-                        p.bg_input,
-                        Stroke::new(1.0, p.border),
-                        egui::StrokeKind::Inside,
+        const BRAND_ICON_SIZE: f32 = 42.0;
+        const GITHUB_BTN_SIZE: f32 = 34.0;
+        const GITHUB_ICON_SIZE: f32 = 24.0;
+
+        ui.allocate_ui_with_layout(
+            Vec2::new(ui.available_width(), BRAND_ICON_SIZE),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                if let Some(tex) = &self.brand_texture {
+                    ui.add(
+                        Image::new(tex)
+                            .fit_to_exact_size(Vec2::splat(BRAND_ICON_SIZE))
+                            .corner_radius(CornerRadius::same(10)),
                     );
                 }
-                if let Some(tex) = &self.github_texture {
-                    let icon_rect = egui::Rect::from_center_size(rect.center(), Vec2::splat(18.0));
-                    let tint = if hovered { p.text_main } else { p.text_muted };
-                    Image::new(tex).tint(tint).paint_at(ui, icon_rect);
-                }
-                let resp = resp
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text(format!("打开 GitHub 项目页面\n{GITHUB_REPO_URL}"));
-                if resp.clicked() {
-                    ctx.open_url(egui::OpenUrl::new_tab(GITHUB_REPO_URL));
-                }
-            });
-        });
+
+                let line_gap = 1.5;
+                let title_h = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(15.5)));
+                let ver_h = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(11.5)));
+                let text_h = title_h + line_gap + ver_h;
+                let top_pad = ((BRAND_ICON_SIZE - text_h) * 0.5).max(0.0);
+
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = line_gap;
+                    if top_pad > 0.0 {
+                        ui.add_space(top_pad);
+                    }
+                    ui.label(RichText::new("CodeTools").strong().size(15.5));
+                    ui.label(
+                        RichText::new(app_version_label())
+                            .size(11.5)
+                            .color(p.text_dim),
+                    );
+                });
+
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let (rect, resp) =
+                        ui.allocate_exact_size(Vec2::splat(GITHUB_BTN_SIZE), egui::Sense::click());
+                    let hovered = resp.hovered();
+                    if hovered {
+                        ui.painter().rect(
+                            rect,
+                            CornerRadius::same(8),
+                            p.bg_input,
+                            Stroke::new(1.0, p.border),
+                            egui::StrokeKind::Inside,
+                        );
+                    }
+                    if let Some(tex) = &self.github_texture {
+                        let icon_rect =
+                            egui::Rect::from_center_size(rect.center(), Vec2::splat(GITHUB_ICON_SIZE));
+                        let tint = if hovered { p.text_main } else { p.text_muted };
+                        Image::new(tex).tint(tint).paint_at(ui, icon_rect);
+                    }
+                    let resp = resp
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(format!("打开 GitHub 项目页面\n{GITHUB_REPO_URL}"));
+                    if resp.clicked() {
+                        ctx.open_url(egui::OpenUrl::new_tab(GITHUB_REPO_URL));
+                    }
+                });
+            },
+        );
 
         ui.add_space(6.0);
         ui.separator();
@@ -849,6 +870,22 @@ mod tests {
         shapes.iter().find_map(|cs| walk(&cs.shape, target))
     }
 
+    fn find_text_rect(
+        shapes: &[egui::epaint::ClippedShape],
+        target: &str,
+    ) -> Option<egui::Rect> {
+        fn walk(shape: &egui::Shape, target: &str) -> Option<egui::Rect> {
+            match shape {
+                egui::Shape::Text(t) if t.galley.text() == target => {
+                    Some(t.galley.rect.translate(t.pos.to_vec2()))
+                }
+                egui::Shape::Vec(v) => v.iter().find_map(|s| walk(s, target)),
+                _ => None,
+            }
+        }
+        shapes.iter().find_map(|cs| walk(&cs.shape, target))
+    }
+
     #[test]
     fn test_sidebar_github_button_layout_and_click() {
         let ctx = Context::default();
@@ -876,6 +913,20 @@ mod tests {
             .expect("brand logo mesh should be painted");
         let gh_rect = find_texture_rect(&layout_out.shapes, gh_id)
             .expect("github icon mesh should be painted");
+        let title_rect = find_text_rect(&layout_out.shapes, "CodeTools")
+            .expect("CodeTools title text should be painted");
+        let ver_text = app_version_label();
+        let ver_rect = find_text_rect(&layout_out.shapes, &ver_text)
+            .expect("version text should be painted");
+
+        assert!((brand_rect.height() - 42.0).abs() <= 0.5, "brand={brand_rect:?}");
+        assert!((gh_rect.height() - 24.0).abs() <= 0.5, "gh={gh_rect:?}");
+
+        // CodeTools 与版本号整体严格落在左侧品牌图标高度范围内
+        assert!(
+            title_rect.min.y >= brand_rect.min.y - 0.5 && ver_rect.max.y <= brand_rect.max.y + 0.5,
+            "brand texts should stay within brand icon vertical bounds: brand={brand_rect:?}, title={title_rect:?}, ver={ver_rect:?}"
+        );
 
         // GitHub 图标位于侧边栏品牌头右侧且与品牌图标垂直居中对齐
         assert!(
@@ -883,7 +934,7 @@ mod tests {
             "unexpected github icon x range: brand={brand_rect:?}, gh={gh_rect:?}"
         );
         assert!(
-            (gh_rect.center().y - brand_rect.center().y).abs() <= 6.0,
+            (gh_rect.center().y - brand_rect.center().y).abs() <= 1.0,
             "github icon should align vertically with brand header: brand={brand_rect:?}, gh={gh_rect:?}"
         );
 
