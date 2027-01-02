@@ -44,6 +44,8 @@ jobs:
           sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
 
       - name: Build release binary
+        env:
+          CODETOOLS_VERSION: ${{ env.RELEASE_TAG }}
         run: cargo build --release --locked
 
       - name: Stage Windows binary
@@ -79,6 +81,8 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Build release binary
+        env:
+          CODETOOLS_VERSION: ${{ env.RELEASE_TAG }}
         run: cargo build --release --locked
 
       - name: Package macOS archive

@@ -263,11 +263,26 @@ struct Toast {
     created_at: Instant,
 }
 
+const GITHUB_REPO_URL: &str = env!("CARGO_PKG_REPOSITORY");
+
+pub(crate) fn app_version_label() -> String {
+    let raw = option_env!("CODETOOLS_VERSION")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(env!("CARGO_PKG_VERSION"));
+    if raw.starts_with('v') || raw.starts_with('V') {
+        raw.to_string()
+    } else {
+        format!("v{raw}")
+    }
+}
+
 pub struct CodeToolsApp {
     pub dark_mode: bool,
     pub current_tab: ToolTab,
     pub nav_search: String,
     brand_texture: Option<TextureHandle>,
+    github_texture: Option<TextureHandle>,
     toasts: Vec<Toast>,
 
     pub preset_store: preset::Store,
@@ -291,6 +306,7 @@ impl CodeToolsApp {
         apply_theme(ctx, true);
 
         let brand_texture = load_brand_texture(ctx);
+        let github_texture = load_github_texture(ctx);
         let preset_store = preset::Store::new();
         let preset_file_path = preset_store.file_path();
         let presets = preset_store.list().unwrap_or_default();
@@ -300,6 +316,7 @@ impl CodeToolsApp {
             current_tab: ToolTab::Sm2,
             nav_search: String::new(),
             brand_texture,
+            github_texture,
             toasts: Vec::new(),
             preset_store,
             presets,
@@ -377,6 +394,7 @@ impl CodeToolsApp {
         let ctx = ui.ctx().clone();
         // 品牌头
         ui.horizontal(|ui| {
+            ui.set_min_height(34.0);
             if let Some(tex) = &self.brand_texture {
                 ui.add(
                     Image::new(tex)
@@ -387,10 +405,35 @@ impl CodeToolsApp {
             ui.vertical(|ui| {
                 ui.label(RichText::new("CodeTools").strong().size(15.5));
                 ui.label(
-                    RichText::new("v1.0 · Rust + egui")
+                    RichText::new(app_version_label())
                         .size(11.0)
                         .color(p.text_dim),
                 );
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let (rect, resp) =
+                    ui.allocate_exact_size(Vec2::splat(28.0), egui::Sense::click());
+                let hovered = resp.hovered();
+                if hovered {
+                    ui.painter().rect(
+                        rect,
+                        CornerRadius::same(6),
+                        p.bg_input,
+                        Stroke::new(1.0, p.border),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+                if let Some(tex) = &self.github_texture {
+                    let icon_rect = egui::Rect::from_center_size(rect.center(), Vec2::splat(18.0));
+                    let tint = if hovered { p.text_main } else { p.text_muted };
+                    Image::new(tex).tint(tint).paint_at(ui, icon_rect);
+                }
+                let resp = resp
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(format!("打开 GitHub 项目页面\n{GITHUB_REPO_URL}"));
+                if resp.clicked() {
+                    ctx.open_url(egui::OpenUrl::new_tab(GITHUB_REPO_URL));
+                }
             });
         });
 
@@ -687,12 +730,23 @@ impl eframe::App for CodeToolsApp {
     }
 }
 
-fn load_brand_texture(ctx: &Context) -> Option<TextureHandle> {
-    let png_bytes = include_bytes!("../../assets/appicon.png");
+fn load_png_texture(ctx: &Context, name: &str, png_bytes: &[u8]) -> Option<TextureHandle> {
     let img = image::load_from_memory(png_bytes).ok()?.to_rgba8();
     let size = [img.width() as usize, img.height() as usize];
     let color_image = ColorImage::from_rgba_unmultiplied(size, img.as_raw());
-    Some(ctx.load_texture("brand_logo", color_image, TextureOptions::LINEAR))
+    Some(ctx.load_texture(name, color_image, TextureOptions::LINEAR))
+}
+
+fn load_brand_texture(ctx: &Context) -> Option<TextureHandle> {
+    load_png_texture(ctx, "brand_logo", include_bytes!("../../assets/appicon.png"))
+}
+
+fn load_github_texture(ctx: &Context) -> Option<TextureHandle> {
+    load_png_texture(
+        ctx,
+        "github_mark",
+        include_bytes!("../../assets/github-mark.png"),
+    )
 }
 
 #[cfg(test)]
@@ -703,6 +757,10 @@ mod tests {
     fn test_headless_render_all_20_tabs_and_modals() {
         let ctx = Context::default();
         let mut app = CodeToolsApp::new_with_ctx(&ctx);
+        assert_eq!(app_version_label(), format!("v{}", env!("CARGO_PKG_VERSION")));
+        assert_eq!(GITHUB_REPO_URL, "https://github.com/forthedreamhy/codetools");
+        assert!(app.brand_texture.is_some());
+        assert!(app.github_texture.is_some());
         app.toast_ok("测试通知");
 
         let mut input = egui::RawInput {
@@ -774,5 +832,99 @@ mod tests {
         let mut modal_out = ctx.run_ui(input, |ui| app.render_root(ui));
         modal_out.textures_delta.clear();
         assert!(!modal_out.shapes.is_empty());
+    }
+
+    fn find_texture_rect(
+        shapes: &[egui::epaint::ClippedShape],
+        target: egui::TextureId,
+    ) -> Option<egui::Rect> {
+        fn walk(shape: &egui::Shape, target: egui::TextureId) -> Option<egui::Rect> {
+            match shape {
+                egui::Shape::Rect(r) if r.fill_texture_id() == target => Some(r.rect),
+                egui::Shape::Mesh(mesh) if mesh.texture_id == target => Some(mesh.calc_bounds()),
+                egui::Shape::Vec(v) => v.iter().find_map(|s| walk(s, target)),
+                _ => None,
+            }
+        }
+        shapes.iter().find_map(|cs| walk(&cs.shape, target))
+    }
+
+    #[test]
+    fn test_sidebar_github_button_layout_and_click() {
+        let ctx = Context::default();
+        let mut app = CodeToolsApp::new_with_ctx(&ctx);
+        let brand_id = app.brand_texture.as_ref().unwrap().id();
+        let gh_id = app.github_texture.as_ref().unwrap().id();
+
+        let base_input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::Vec2::new(1160.0, 780.0),
+            )),
+            ..Default::default()
+        };
+
+        // 首帧完成布局，第二帧校验稳定后的位置
+        for _ in 0..2 {
+            let mut out = ctx.run_ui(base_input.clone(), |ui| app.render_root(ui));
+            out.textures_delta.clear();
+        }
+        let mut layout_out = ctx.run_ui(base_input.clone(), |ui| app.render_root(ui));
+        layout_out.textures_delta.clear();
+
+        let brand_rect = find_texture_rect(&layout_out.shapes, brand_id)
+            .expect("brand logo mesh should be painted");
+        let gh_rect = find_texture_rect(&layout_out.shapes, gh_id)
+            .expect("github icon mesh should be painted");
+
+        // GitHub 图标位于侧边栏品牌头右侧且与品牌图标垂直居中对齐
+        assert!(
+            gh_rect.min.x > brand_rect.max.x + 80.0 && gh_rect.max.x <= 220.0,
+            "unexpected github icon x range: brand={brand_rect:?}, gh={gh_rect:?}"
+        );
+        assert!(
+            (gh_rect.center().y - brand_rect.center().y).abs() <= 6.0,
+            "github icon should align vertically with brand header: brand={brand_rect:?}, gh={gh_rect:?}"
+        );
+
+        // 模拟鼠标按下并抬起，验证触发打开 GitHub 仓库页面命令
+        let center = gh_rect.center();
+        let mut down_input = base_input.clone();
+        down_input.events = vec![
+            egui::Event::PointerMoved(center),
+            egui::Event::PointerButton {
+                pos: center,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ];
+        let mut down_out = ctx.run_ui(down_input, |ui| app.render_root(ui));
+        down_out.textures_delta.clear();
+
+        let mut up_input = base_input;
+        up_input.events = vec![
+            egui::Event::PointerMoved(center),
+            egui::Event::PointerButton {
+                pos: center,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ];
+        let mut up_out = ctx.run_ui(up_input, |ui| app.render_root(ui));
+        up_out.textures_delta.clear();
+
+        let opened = up_out.platform_output.commands.iter().any(|cmd| {
+            matches!(
+                cmd,
+                egui::OutputCommand::OpenUrl(url) if url.url == GITHUB_REPO_URL
+            )
+        });
+        assert!(
+            opened,
+            "clicking github icon should open {GITHUB_REPO_URL}, got commands: {:?}",
+            up_out.platform_output.commands
+        );
     }
 }
