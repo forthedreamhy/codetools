@@ -1,6 +1,6 @@
 [package]
 name = "codetools"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 authors = ["Huay"]
 description = "CodeTools — 开发者加解密与实用桌面工具箱"
